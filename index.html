@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>琉明 Lumina</title>
+    <!--
+      层叠层的先后必须在任何样式表之前定下来：开发时 ui-sdk 与 liquid-glass 的样式是运行时注入的，
+      它们会先声明 components 层，那样 Tailwind 的 base（按钮重置）就会盖住 components 层的降级样式。
+    -->
+    <style>
+      @layer theme, base, components, ui-sdk, utilities;
+    </style>
+    <script>
+      // 首屏先按系统深浅色上色，设置读出来后再由 settings store 覆盖。
+      ;(function () {
+        var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        document.documentElement.dataset.glassStrength = 'high'
+      })()
+    </script>
+  </head>
+
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

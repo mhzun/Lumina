@@ -1,0 +1,997 @@
+@import 'tailwindcss';
+
+/* liquid-glass 组件里的类名要交给 Tailwind 生成样式。 */
+@source '../components/glass/**/*.tsx';
+@source '../components/glass/**/*.ts';
+
+/* 深色模式：跟随系统（设置页可固定），用 <html data-theme="dark"> 表达，与原库一致。 */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  /* 字体全部用系统自带或开源可商用的黑体（Segoe UI / 苹方 / 鸿蒙黑体 / 思源黑体 / 微软雅黑），
+     不打包字体文件：缺字由系统回退，不会出现豆腐块。拉丁字母与数字取 Segoe UI。 */
+  --font-sans:
+    'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'PingFang SC', 'HarmonyOS Sans SC', 'Noto Sans SC', 'Noto Sans CJK SC',
+    'Source Han Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  /* 标题与数字：大字号的 Segoe UI Display 更舒展 */
+  --font-display:
+    'Segoe UI Variable Display', 'Segoe UI', 'PingFang SC', 'HarmonyOS Sans SC', 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC',
+    'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* 字号阶梯：标题 / 正文 / 次要正文 / 说明 / 控件。 */
+  --text-title: 1.625rem;
+  --text-title--line-height: 1.25;
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.5;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.4;
+  --text-ui: 0.875rem;
+  --text-ui--line-height: 1;
+}
+
+:root {
+  --stage: #eceef2;
+  --ink: #14171c;
+  --ink-muted: #5b6370;
+  --ink-faint: #8b93a0;
+  --line: rgba(0, 0, 0, 0.09);
+  --accent: #3291ff;
+  --ok: #15803d;
+  --ok-soft: rgba(21, 128, 61, 0.12);
+  --bad: #c81e1e;
+  --bad-soft: rgba(200, 30, 30, 0.12);
+  --warn: #b45309;
+  --blob-a: #d5e6ff;
+  --blob-b: #ffe3d1;
+  --blob-c: #d9f5e4;
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  --stage: #0c0e12;
+  --ink: #f1f3f6;
+  --ink-muted: #9aa3b0;
+  --ink-faint: #6d7684;
+  --line: rgba(255, 255, 255, 0.11);
+  --accent: #4c9dff;
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.14);
+  --bad: #f87171;
+  --bad-soft: rgba(248, 113, 113, 0.14);
+  --warn: #fbbf24;
+  --blob-a: #16233a;
+  --blob-b: #35211a;
+  --blob-c: #142a22;
+  color-scheme: dark;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+/* 滚动条一律隐藏（仍然可以滚动）；页面本身不允许横向滚动，也不在到头时把整页拽走。 */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html {
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  /* 软件里的字除了输入框与 AI 提示词（data-selectable）都不能选中、复制、长按呼出菜单。 */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: default;
+}
+
+body {
+  margin: 0;
+  /* 横向溢出只在 html 上拦：body 自己一旦变成滚动容器，玻璃引擎就拿不到「整页滚动」的快路径 */
+  background: var(--stage);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+input,
+textarea,
+[data-selectable] {
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: auto;
+}
+
+img,
+svg,
+canvas {
+  -webkit-user-drag: none;
+}
+
+/* 背景里的纯色形状：玻璃要有东西可折射，但按原库约定只用纯色 DOM（不用渐变 / 图片 / 滤镜）。 */
+.stage-blob {
+  position: fixed;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ———————————————————— 页面切换动画 ————————————————————
+   只动 opacity / transform（合成层属性），不碰 filter：玻璃画布在切换时才不会被重新栅格化。 */
+.page-next-enter-active,
+.page-next-leave-active,
+.page-prev-enter-active,
+.page-prev-leave-active {
+  transition:
+    opacity 0.24s ease,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.page-next-enter-from,
+.page-next-leave-to,
+.page-prev-enter-from,
+.page-prev-leave-to {
+  opacity: 0;
+}
+
+.page-next-enter-from {
+  transform: translateX(28px);
+}
+
+.page-next-leave-to {
+  transform: translateX(-20px);
+}
+
+.page-prev-enter-from {
+  transform: translateX(-28px);
+}
+
+.page-prev-leave-to {
+  transform: translateX(20px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-next-enter-active,
+  .page-next-leave-active,
+  .page-prev-enter-active,
+  .page-prev-leave-active {
+    transition: opacity 0.12s ease;
+  }
+
+  .page-next-enter-from,
+  .page-next-leave-to,
+  .page-prev-enter-from,
+  .page-prev-leave-to {
+    transform: none;
+  }
+}
+
+@layer base {
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* ———————————————————— 玻璃降级样式（强度「中」/「关」） ————————————————————
+   放进 utilities 层并用 :where() 把特异性降到 0：
+   - 层的先后在运行时注入的样式（ui-sdk、liquid-glass）之后才确定，base 层的按钮重置可能排在 components 之后，
+     所以不能依赖 components 层；utilities 是最后一层，一定压得住 base；
+   - :where() 让 Tailwind 工具类（bg-emerald-500、text-white…）仍然优先。 */
+@layer utilities {
+  :where(.g-surface) {
+    position: relative;
+    border-radius: 28px;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.85);
+    -webkit-backdrop-filter: blur(3px) saturate(1.5);
+    backdrop-filter: blur(3px) saturate(1.5);
+    box-shadow:
+      0 16.5px 36px rgba(0, 0, 0, 0.08),
+      0 26.4px 55.9px rgba(0, 0, 0, 0.08);
+  }
+
+  :where(html[data-theme='dark'] .g-surface) {
+    background: rgba(40, 40, 40, 0.62);
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+
+  :where(.g-btn) {
+    display: inline-flex;
+    flex: none;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    background: rgba(255, 255, 255, 0.6);
+    color: #171717;
+    font-weight: 600;
+    white-space: nowrap;
+    user-select: none;
+    outline: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition: scale 0.15s ease-out;
+  }
+
+  :where(.g-btn:active:not(:disabled)) {
+    scale: 0.97;
+  }
+
+  :where(.g-btn:disabled) {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  :where(.g-btn:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  :where(html[data-theme='dark'] .g-btn) {
+    border-color: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+
+  :where(.g-tabs) {
+    position: relative;
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(0, 0, 0, 0.05);
+  }
+
+  :where(html[data-theme='dark'] .g-tabs) {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  :where(.g-tab) {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: #737373;
+    outline: none;
+    transition: color 0.2s;
+  }
+
+  :where(.g-tab:hover) {
+    color: #171717;
+  }
+
+  :where(.g-tab.is-active) {
+    color: #171717;
+  }
+
+  :where(html[data-theme='dark'] .g-tab) {
+    color: #a3a3a3;
+  }
+
+  :where(html[data-theme='dark'] .g-tab:hover),
+  :where(html[data-theme='dark'] .g-tab.is-active) {
+    color: #fff;
+  }
+
+  /* 降级时的滑动选中块：位置由 GTabs 量出来写进 translate / width / height。 */
+  :where(.g-tab-pill) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 9999px;
+    background: #fff;
+    pointer-events: none;
+    transition:
+      translate 0.32s cubic-bezier(0.23, 1, 0.32, 1),
+      width 0.32s cubic-bezier(0.23, 1, 0.32, 1),
+      height 0.32s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  :where(html[data-theme='dark'] .g-tab-pill) {
+    background: #404040;
+  }
+
+  :where(.g-chip) {
+    display: inline-flex;
+    height: 22px;
+    align-items: center;
+    border-radius: 9999px;
+    background: var(--accent);
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    color: #fff;
+  }
+
+  :where(.g-dialog-backdrop) {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.3);
+  }
+
+  :where(.g-dialog-pane) {
+    display: flex;
+    max-height: calc(100dvh - 2rem);
+    width: min(28rem, calc(100% - 2rem));
+    flex-direction: column;
+    gap: 16px;
+    border-radius: 38px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.6);
+    padding: 23px 22px 14px;
+    font-size: 15px;
+    -webkit-backdrop-filter: blur(10.25px) saturate(1.5);
+    backdrop-filter: blur(10.25px) saturate(1.5);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.16);
+  }
+
+  :where(html[data-theme='dark'] .g-dialog-pane) {
+    background: rgba(0, 0, 0, 0.6);
+  }
+
+  :where(.g-dialog-title) {
+    margin: 0;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+
+  :where(.g-dialog-desc) {
+    margin: -10px 0 0;
+    font-size: 15px;
+    line-height: 20px;
+    opacity: 0.7;
+  }
+
+  :where(.g-dialog-footer) {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    gap: 10px;
+    margin: 10px -8px 0;
+  }
+
+  :where(.g-dialog-action) {
+    display: inline-flex;
+    height: 48px;
+    flex: 1 1 calc(50% - 5px);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    padding: 0 20px;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    outline: none;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+
+  :where(.g-dialog-action.is-solid) {
+    background: #0088ff;
+    color: #fff;
+  }
+
+  :where(.g-dialog-action.is-destructive) {
+    color: #ff383c;
+  }
+
+  :where(.g-switch) {
+    position: relative;
+    flex: none;
+    cursor: pointer;
+    border-radius: 9999px;
+    background: rgba(0, 0, 0, 0.12);
+    transition: background 0.2s;
+  }
+
+  :where(html[data-theme='dark'] .g-switch) {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  :where(.g-switch.is-sm) {
+    width: 50px;
+    height: 22px;
+  }
+
+  :where(.g-switch.is-md) {
+    width: 64px;
+    height: 28px;
+  }
+
+  :where(.g-switch.is-lg) {
+    width: 82px;
+    height: 36px;
+  }
+
+  :where(.g-switch.is-on) {
+    background: var(--accent);
+  }
+
+  :where(.g-switch-knob) {
+    position: absolute;
+    top: 8%;
+    left: 4%;
+    width: 36%;
+    height: 84%;
+    border-radius: 9999px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: translate 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  :where(.g-switch.is-on .g-switch-knob) {
+    translate: 156% 0;
+  }
+
+  :where(.g-switch:disabled) {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  :where(.g-toasts) {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 70;
+    display: flex;
+    width: min(22.5rem, calc(100vw - 2rem));
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* 桌面端放到自绘标题栏下面 */
+  :where(html[data-window='tauri'] .g-toasts) {
+    top: 52px;
+  }
+
+  :where(.g-toast) {
+    display: flex;
+    cursor: pointer;
+    flex-direction: column;
+    gap: 2px;
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    background: var(--stage);
+    padding: 12px 16px;
+    font-size: 14px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+  }
+
+  :where(.g-toast.is-success) {
+    border-color: var(--ok);
+  }
+
+  :where(.g-toast.is-error) {
+    border-color: var(--bad);
+  }
+
+  /* 强度「关」：不做任何模糊，纯色面板。 */
+  :where(html[data-glass-strength='off'] .g-surface) {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--line);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  }
+
+  :where(html[data-theme='dark'][data-glass-strength='off'] .g-surface) {
+    background: #17191d;
+  }
+
+  :where(html[data-glass-strength='off'] .g-btn) {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :where(html[data-theme='dark'][data-glass-strength='off'] .g-btn) {
+    background: #23262b;
+  }
+
+  :where(html[data-glass-strength='off'] .g-dialog-pane) {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :where(html[data-theme='dark'][data-glass-strength='off'] .g-dialog-pane) {
+    background: #17191d;
+  }
+}
+
+/* 表单控件与小标签（不跑玻璃引擎的轻量元素）。 */
+@layer utilities {
+  :where(.g-field) {
+    width: 100%;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+    padding: 10px 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    outline: none;
+  }
+
+  :where(.g-field:focus) {
+    border-color: var(--accent);
+  }
+
+  :where(.g-field:disabled) {
+    opacity: 0.6;
+  }
+
+  :where(.g-label) {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+
+  :where(.chip) {
+    display: inline-flex;
+    height: 22px;
+    align-items: center;
+    border-radius: 9999px;
+    border: 1px solid var(--line);
+    padding: 0 9px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  :where(.chip-accent) {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent);
+  }
+
+  :where(.option-key) {
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 1.5px solid currentColor;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    opacity: 0.85;
+  }
+}
+
+/* Markdown / LaTeX 渲染区（题干、选项、解析、笔记）。 */
+.md {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.md > *:first-child {
+  margin-top: 0;
+}
+
+.md > *:last-child {
+  margin-bottom: 0;
+}
+
+.md p {
+  margin: 0.5em 0;
+}
+
+.md h1,
+.md h2,
+.md h3 {
+  margin: 0.8em 0 0.4em;
+  font-weight: 600;
+}
+
+.md h1 {
+  font-size: 1.25em;
+}
+
+.md h2 {
+  font-size: 1.15em;
+}
+
+.md h3 {
+  font-size: 1.05em;
+}
+
+.md ul,
+.md ol {
+  margin: 0.5em 0;
+  padding-left: 1.4em;
+}
+
+.md ul {
+  list-style: disc;
+}
+
+.md ol {
+  list-style: decimal;
+}
+
+.md img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  margin: 0.5em 0;
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+.md code {
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  padding: 0.1em 0.35em;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+.md pre {
+  /* 代码块自己换行，不留横向滚动 */
+  overflow: hidden;
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  padding: 0.75em 1em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.md pre code {
+  background: none;
+  padding: 0;
+}
+
+.md blockquote {
+  margin: 0.5em 0;
+  border-left: 3px solid var(--line);
+  padding-left: 0.8em;
+  color: var(--ink-muted);
+}
+
+.md a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.md table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  overflow-wrap: anywhere;
+}
+
+.md th,
+.md td {
+  border: 1px solid var(--line);
+  padding: 0.35em 0.6em;
+}
+
+.md .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25em 0;
+}
+
+.md .katex {
+  font-size: 1.05em;
+}
+
+/* 题库正文里的标题仍用正文字体（页面标题才用标题体）。 */
+.md h1,
+.md h2 {
+  font-family: var(--font-sans);
+}
+
+/* ———————————————————— 原库 Select / Dropdown Menu 的外观统一 ————————————————————
+   不放进任何层：原库的类名是 Tailwind 工具类（utilities 层），无层规则一定压得住。 */
+.g-select-root > :first-child {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+/* 没有标签时，原库渲染出来的空标签不占位置。 */
+.g-select-root > :first-child:empty {
+  display: none;
+}
+
+/* 分段控件的每一项等宽铺满。 */
+.g-tabs-fill > [role='radio'] {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 0.5rem;
+}
+
+/* 窄屏的底部导航只留图标，间距收紧，六个入口在 320px 下也放得下。 */
+.nav-dock.is-compact [role='radio'] {
+  padding-inline: 10px;
+}
+
+/* ———————————————————— 自绘标题栏（桌面端） ———————————————————— */
+.titlebar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  display: flex;
+  height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 16px;
+  background: color-mix(in srgb, var(--stage) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border-bottom: 1px solid var(--line);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.titlebar-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.titlebar-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+}
+
+.win-btn {
+  display: inline-flex;
+  width: 40px;
+  height: 28px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  color: var(--ink-muted);
+  outline: none;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.win-btn:hover {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  color: var(--ink);
+}
+
+.win-btn.is-close:hover {
+  background: #e5484d;
+  color: #fff;
+}
+
+/* ———————————————————— 填空题的逐空输入 ———————————————————— */
+.fill-blank {
+  display: inline-block;
+  width: min(9em, 42vw);
+  margin: 0 4px;
+  border: 0;
+  border-bottom: 2px solid var(--line);
+  border-radius: 8px 8px 0 0;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  padding: 2px 8px;
+  text-align: center;
+  font-size: 0.95em;
+  line-height: 1.6;
+  outline: none;
+  vertical-align: baseline;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.fill-blank:focus {
+  border-bottom-color: var(--accent);
+}
+
+.fill-blank:disabled {
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+}
+
+.fill-blank.is-ok {
+  border-bottom-color: var(--ok);
+  color: var(--ok);
+}
+
+.fill-blank.is-bad {
+  border-bottom-color: var(--bad);
+  color: var(--bad);
+}
+
+/* ———————————————————— 下拉 / 菜单的降级实现（强度「中」/「关」） ———————————————————— */
+@layer utilities {
+  :where(.g-select-trigger) {
+    display: flex;
+    height: 48px;
+    width: 100%;
+    cursor: pointer;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-radius: 9999px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    background: rgba(255, 255, 255, 0.6);
+    padding: 0 16px 0 20px;
+    font-size: 15px;
+    font-weight: 500;
+    color: #171717;
+    white-space: nowrap;
+    outline: none;
+  }
+
+  :where(.g-select-trigger:disabled) {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  :where(html[data-theme='dark'] .g-select-trigger) {
+    border-color: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+
+  :where(.g-popup) {
+    position: fixed;
+    z-index: 80;
+    overflow-y: auto;
+    border-radius: 24px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    background: rgba(255, 255, 255, 0.86);
+    padding: 6px;
+    font-size: 15px;
+    color: #171717;
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    box-shadow:
+      0 20px 48px rgba(0, 0, 0, 0.105),
+      0 3px 10px rgba(0, 0, 0, 0.045);
+  }
+
+  :where(html[data-theme='dark'] .g-popup) {
+    border-color: rgba(255, 255, 255, 0.14);
+    background: rgba(23, 23, 23, 0.86);
+    color: #fff;
+  }
+
+  :where(.g-popup-item) {
+    display: flex;
+    height: 40px;
+    cursor: pointer;
+    align-items: center;
+    gap: 10px;
+    border-radius: 16px;
+    padding: 0 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    outline: none;
+  }
+
+  :where(.g-popup-item.is-active) {
+    background: rgba(0, 0, 0, 0.08);
+  }
+
+  :where(html[data-theme='dark'] .g-popup-item.is-active) {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  :where(.g-popup-item.is-selected) {
+    font-weight: 600;
+  }
+
+  :where(.g-popup-item[aria-disabled='true']) {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  :where(.g-popup-item.is-destructive) {
+    color: #dc2626;
+  }
+
+  :where(html[data-theme='dark'] .g-popup-item.is-destructive) {
+    color: #f87171;
+  }
+
+  :where(.g-popup-separator) {
+    height: 1px;
+    margin: 4px 14px;
+    background: color-mix(in srgb, currentColor 15%, transparent);
+  }
+
+  :where(.g-menu-trigger) {
+    display: inline-flex;
+    height: 40px;
+    flex: none;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 9999px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    background: rgba(255, 255, 255, 0.6);
+    padding: 0 20px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #171717;
+    white-space: nowrap;
+    outline: none;
+  }
+
+  :where(.g-menu-trigger:disabled) {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  :where(html[data-theme='dark'] .g-menu-trigger) {
+    border-color: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+
+  :where(.g-menu-trigger.is-icon) {
+    width: 40px;
+    padding: 0;
+  }
+
+  /* 强度「关」：不做任何模糊，纯色面板。 */
+  :where(html[data-glass-strength='off'] .g-popup) {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :where(html[data-theme='dark'][data-glass-strength='off'] .g-popup) {
+    background: #1c1e22;
+  }
+
+  :where(html[data-glass-strength='off'] .g-select-trigger),
+  :where(html[data-glass-strength='off'] .g-menu-trigger) {
+    background: #fff;
+  }
+
+  :where(html[data-theme='dark'][data-glass-strength='off'] .g-select-trigger),
+  :where(html[data-theme='dark'][data-glass-strength='off'] .g-menu-trigger) {
+    background: #23262b;
+  }
+}

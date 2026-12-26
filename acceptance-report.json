@@ -1,0 +1,142 @@
+{
+  "generatedAt": "2026-12-12T14:21:36.468Z",
+  "summary": {
+    "total": 9,
+    "passed": 9,
+    "failed": 0,
+    "skipped": 0
+  },
+  "conclusion": "验收通过",
+  "durationMs": 1709261,
+  "results": [
+    {
+      "id": "npm-install",
+      "name": "npm install 成功且无 error",
+      "status": "PASS",
+      "ms": 1527,
+      "detail": "exit=0 ",
+      "evidence": [
+        "npm-install.log"
+      ],
+      "attempts": 0
+    },
+    {
+      "id": "web-build",
+      "name": "npm run build 产出 dist/",
+      "status": "PASS",
+      "ms": 13806,
+      "detail": "dist/ 资源共 2.61 MB",
+      "evidence": [
+        "web-build.log"
+      ],
+      "attempts": 0
+    },
+    {
+      "id": "dev-server",
+      "name": "npm run dev 起服务（localhost:1420）",
+      "status": "PASS",
+      "ms": 1161,
+      "detail": "200 OK",
+      "evidence": [],
+      "attempts": 0
+    },
+    {
+      "id": "browser-flow",
+      "name": "浏览器（IndexedDB）：路由 / 界面保护 / 三档布局 / 导入去重 / 错题重做 / 填空 / 问 AI",
+      "status": "PASS",
+      "ms": 74783,
+      "detail": "全部断言通过",
+      "evidence": [
+        "settings-dark-web.png",
+        "layout-web-375.png",
+        "layout-web-768.png",
+        "layout-web-1440.png",
+        "import-dialog-web.png",
+        "bank-menu-web.png",
+        "practice-setup-web.png",
+        "practice-wrong-web.png",
+        "wrongbook-web.png",
+        "judge-web.png",
+        "fill-blanks-web.png",
+        "ai-prompt-web.png",
+        "memory-web.png",
+        "bank-editor-web.png",
+        "browser-flow.log"
+      ],
+      "attempts": 0
+    },
+    {
+      "id": "glass-strength",
+      "name": "玻璃降级开关：高 / 中 / 关 各截一图且无报错",
+      "status": "PASS",
+      "ms": 5422,
+      "detail": "三档均切换成功、无报错",
+      "evidence": [
+        "glass-high.png",
+        "glass-medium.png",
+        "glass-off.png",
+        "glass-strength.log"
+      ],
+      "attempts": 0
+    },
+    {
+      "id": "wallpaper",
+      "name": "自定义壁纸：设置后生效、恢复默认后消失",
+      "status": "PASS",
+      "ms": 13240,
+      "detail": "壁纸设置与恢复默认均生效",
+      "evidence": [
+        "wallpaper-applied.png",
+        "wallpaper.log"
+      ],
+      "attempts": 0
+    },
+    {
+      "id": "tauri-build",
+      "name": "npm run tauri:build 出 .msi / .exe，体积 < 15MB",
+      "status": "PASS",
+      "ms": 386547,
+      "detail": "src-tauri/target/release/bundle/msi/Lumina_0.1.0_x64_en-US.msi 5.74MB，src-tauri/target/release/bundle/nsis/Lumina_0.1.0_x64-setup.exe 3.80MB",
+      "evidence": [
+        "tauri-build.log"
+      ],
+      "attempts": 0
+    },
+    {
+      "id": "desktop-sqlite",
+      "name": "Windows 原生窗口（SQLite）：自绘标题栏 / 导入 100 题 zip / 错题重做 / 填空 / 问 AI",
+      "status": "PASS",
+      "ms": 67130,
+      "detail": "桌面端全部断言通过",
+      "evidence": [
+        "desktop-window.png",
+        "settings-dark-desktop.png",
+        "layout-desktop-375.png",
+        "layout-desktop-768.png",
+        "layout-desktop-1440.png",
+        "import-dialog-desktop.png",
+        "bank-menu-desktop.png",
+        "practice-setup-desktop.png",
+        "practice-wrong-desktop.png",
+        "wrongbook-desktop.png",
+        "judge-desktop.png",
+        "fill-blanks-desktop.png",
+        "ai-prompt-desktop.png",
+        "memory-desktop.png",
+        "bank-editor-desktop.png"
+      ],
+      "attempts": 0
+    },
+    {
+      "id": "android-build",
+      "name": "npm run android:build 出 APK（环境不齐则 SKIP）",
+      "status": "PASS",
+      "ms": 1145272,
+      "detail": "APK：universal\\release\\app-universal-release-unsigned.apk",
+      "evidence": [
+        "android-build.log"
+      ],
+      "attempts": 0
+    }
+  ]
+}

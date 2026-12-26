@@ -1,0 +1,7 @@
+# crates.io 在部分网络下连接不稳定（这台机器上索引请求经常超时），这里换成 rsproxy 的稀疏索引镜像。
+# 网络正常时可以删掉本文件，cargo 会回到官方 crates.io。
+[source.crates-io]
+replace-with = "rsproxy-sparse"
+
+[source.rsproxy-sparse]
+registry = "sparse+https://rsproxy.cn/index/"
